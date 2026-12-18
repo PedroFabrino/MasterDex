@@ -13,6 +13,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tcgdexSetsService } from '../services/tcgdexSetsService.js'
+import { withFallbackImage } from '../services/cardImageFallback.js'
 
 export function formatTcgdexImageUrl(url?: string | null, ext = 'png'): string | null {
   if (!url) return null
@@ -54,7 +55,7 @@ function loadBaselineCards(): { all: CardRecord[]; byExp: Map<string, CardRecord
     if (fs.existsSync(filePath)) {
 
       const raw = fs.readFileSync(filePath, 'utf-8')
-      const items = JSON.parse(raw) as CardRecord[]
+      const items = (JSON.parse(raw) as CardRecord[]).map(withFallbackImage)
       baselineCardsCache = items
       baselineCardsByExp = new Map()
       for (const card of items) {
@@ -71,6 +72,13 @@ function loadBaselineCards(): { all: CardRecord[]; byExp: Map<string, CardRecord
   baselineCardsCache = []
   baselineCardsByExp = new Map()
   return { all: baselineCardsCache, byExp: baselineCardsByExp }
+}
+
+/** English scan of a catalog card, used when a localized TCGdex card has no image. */
+let baselineImageById: Map<string, string | null> | null = null
+export function getBaselineImageUrl(cardId: string): string | null {
+  if (!baselineImageById) baselineImageById = new Map(loadBaselineCards().all.map((c) => [c.id, c.imageUrl]))
+  return baselineImageById.get(cardId) ?? null
 }
 
 export class ExpansionsRepository {
@@ -234,7 +242,7 @@ export class ExpansionsRepository {
       .then((rows) => rows.filter((r) => r.isSecret).sort((a, b) => b.marketPrice - a.marketPrice))
 
     if (dbSecrets.length > 0) {
-      return dbSecrets
+      return dbSecrets.map(withFallbackImage)
     }
 
     const { byExp } = loadBaselineCards()
@@ -251,7 +259,7 @@ export class ExpansionsRepository {
         .orderBy(cards.localId)
 
       if (dbCards.length > 0) {
-        return dbCards
+        return dbCards.map(withFallbackImage)
       }
     } catch {
       // fallback to baseline
@@ -265,7 +273,7 @@ export class ExpansionsRepository {
   async getAllCards(): Promise<CardRecord[]> {
     let dbCards: CardRecord[] = []
     try {
-      dbCards = await db.select().from(cards)
+      dbCards = (await db.select().from(cards)).map(withFallbackImage)
     } catch {
       // fallback to baseline
     }
@@ -288,7 +296,7 @@ export class ExpansionsRepository {
   async getCardById(cardId: string): Promise<CardRecord | undefined> {
     try {
       const rows = await db.select().from(cards).where(eq(cards.id, cardId)).limit(1)
-      if (rows.length > 0) return rows[0]
+      if (rows.length > 0) return withFallbackImage(rows[0])
     } catch {
       // fallback to baseline
     }
@@ -298,7 +306,7 @@ export class ExpansionsRepository {
 
   async getCardsByIds(cardIds: string[]): Promise<CardRecord[]> {
     if (cardIds.length === 0) return []
-    return await db.select().from(cards).where(inArray(cards.id, cardIds))
+    return (await db.select().from(cards).where(inArray(cards.id, cardIds))).map(withFallbackImage)
   }
 
   async getCardsGroupedByExpansion(): Promise<{
@@ -306,7 +314,7 @@ export class ExpansionsRepository {
     cardsByExp: Map<string, CardRecord[]>
   }> {
     const { all: baseline, byExp: baselineByExp } = loadBaselineCards()
-    const dbCards = await db.select().from(cards)
+    const dbCards = (await db.select().from(cards)).map(withFallbackImage)
 
     let cardsByExp = baselineByExp
     if (dbCards.length > 0) {

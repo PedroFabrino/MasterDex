@@ -10,6 +10,7 @@
     "typecheck": "tsc -b --noEmit",
     "sync:pokedex": "node server/scripts/syncPokedex.ts",
     "seed:collector": "tsx server/scripts/seedCollector.ts",
+    "sync:ptcg-images": "tsx server/scripts/syncPtcgImageFallback.ts",
     "preview": "vite preview"
   },
   "dependencies": {
