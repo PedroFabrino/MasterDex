@@ -221,8 +221,9 @@ describe('TCG Cards Search API route', () => {
     // All results must be authentic Japanese Venusaur cards
     for (const card of body.results) {
       expect(card.language).toBe('ja')
-      expect(card.imageUrl).toMatch(/\.(webp|png)$/)
-      expect(card.thumbnailUrl).toMatch(/\.(webp|png)$/)
+      // TCGdex scans end in .webp/.png; Scrydex scans (for cards TCGdex lacks) end in /large or /small
+      expect(card.imageUrl).toMatch(/(\.(webp|png)|images\.scrydex\.com\/pokemon\/[^/]+\/large)$/)
+      expect(card.thumbnailUrl).toMatch(/(\.(webp|png)|images\.scrydex\.com\/pokemon\/[^/]+\/small)$/)
       // Must NOT return unrelated Pokémon like Aerodactyl or Reshiram
       expect(card.name).not.toContain('プテラ') // Aerodactyl
       expect(card.name).not.toContain('レシラム') // Reshiram

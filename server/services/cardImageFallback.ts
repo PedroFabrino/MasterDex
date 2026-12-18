@@ -1,10 +1,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { scrydexUrls } from './scrydexImageService.js'
 
 /**
  * Card scans for TCGdex cards that TCGdex has no image for, taken from the
- * PokemonTCG dataset (images.pokemontcg.io). Built by
+ * PokemonTCG dataset (images.pokemontcg.io), or from Scrydex for entries
+ * written as "scrydex:{id}". Built by
  * server/scripts/syncPtcgImageFallback.ts.
  */
 const PTCG_IMAGE_BASE = 'https://images.pokemontcg.io'
@@ -27,6 +29,7 @@ export function ptcgFallbackImage(cardId: string): { imageUrl: string; thumbnail
   const map = loadFallbackMap()
   const imgPath = map[cardId] ?? map[encodeURIComponent(cardId)]
   if (!imgPath) return null
+  if (imgPath.startsWith('scrydex:')) return scrydexUrls(imgPath.slice('scrydex:'.length))
   return {
     imageUrl: `${PTCG_IMAGE_BASE}/${imgPath}_hires.png`,
     thumbnailUrl: `${PTCG_IMAGE_BASE}/${imgPath}.png`,
