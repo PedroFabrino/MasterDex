@@ -55,3 +55,19 @@ describe('repairStoredCardImage', () => {
     expect(repairStoredCardImage('base1-4', ok)).toBe(ok)
   })
 })
+
+describe('Scrydex scans', () => {
+  it('builds English and Japanese Scrydex ids from a TCGdex card', async () => {
+    const { scrydexCandidates } = await import('../server/services/scrydexImageService.js')
+    expect(scrydexCandidates('mep', '023', 'en')).toEqual(['mep-23', 'mep-023'])
+    expect(scrydexCandidates('SM10', '007', 'ja')).toEqual(['sm10_ja-7', 'sm10_ja-007'])
+  })
+
+  it('serves catalog promos that only Scrydex has', () => {
+    expect(ptcgFallbackImage('mep-023')).toEqual({
+      imageUrl: 'https://images.scrydex.com/pokemon/mep-23/large',
+      thumbnailUrl: 'https://images.scrydex.com/pokemon/mep-23/small',
+    })
+    expect(ptcgFallbackImage('svp-196')?.imageUrl).toContain('/svp-196/large')
+  })
+})

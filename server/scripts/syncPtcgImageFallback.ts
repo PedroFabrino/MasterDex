@@ -3,6 +3,9 @@
  * TCGdex has no image for, matched against the open PokemonTCG dataset
  * (github.com/PokemonTCG/pokemon-tcg-data), whose scans live on images.pokemontcg.io.
  *
+ * Cards the dataset doesn't have are then looked up on Scrydex
+ * (images.scrydex.com) and stored as "scrydex:{id}".
+ *
  * Usage:
  *   npx tsx server/scripts/syncPtcgImageFallback.ts [path/to/pokemon-tcg-data]
  * Without a path, set files are fetched from raw.githubusercontent.com.
@@ -11,6 +14,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { TCGDEX_TO_PTCG_SET } from '../services/ptcgSetMap.js'
+import { scrydexImageService, scrydexCandidates } from '../services/scrydexImageService.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const baselinePath = path.resolve(__dirname, '../data/tcgdexSetCards.json')
@@ -46,6 +50,12 @@ export function nameKey(raw: string): string {
     .replace(/[’'`]/g, '')
     .replace(/^basic\s+/, '')
     .replace(/[^a-z0-9]/g, '')
+}
+
+/** Scrydex set ids for TCGdex sets the PokemonTCG dataset doesn't carry. */
+const SCRYDEX_EXTRA_SETS: Record<string, string> = {
+  '2023sv': 'mcd23',
+  '2024sv': 'mcd24',
 }
 
 async function loadPtcgSet(setId: string, localDir?: string): Promise<PtcgCard[]> {
@@ -107,6 +117,26 @@ async function main() {
       if (img) out[card.id] = img
       else unmatched.push(card.id)
     }
+  }
+
+  // 3. Scrydex, for cards the PokemonTCG dataset doesn't have (promos, recent McDonald's, ...)
+  const stillMissing = [...unmatched]
+  unmatched.length = 0
+  const byId = new Map(baseline.map((c) => [c.id, c]))
+  for (let i = 0; i < stillMissing.length; i += 16) {
+    const batch = stillMissing.slice(i, i + 16)
+    await Promise.all(
+      batch.map(async (id) => {
+        const card = byId.get(id)!
+        const localId = decodeURIComponent(id.slice(card.expansionId.length + 1))
+        const sets = [...new Set([TCGDEX_TO_PTCG_SET[card.expansionId] || card.expansionId, SCRYDEX_EXTRA_SETS[card.expansionId]].filter(Boolean) as string[])]
+        const candidates = sets.flatMap((set) => scrydexCandidates(set, localId, 'en'))
+        const found = await scrydexImageService.resolve(candidates)
+        const scrydexId = found?.imageUrl.match(/\/pokemon\/(.+)\/large$/)?.[1]
+        if (scrydexId) out[id] = `scrydex:${scrydexId}`
+        else unmatched.push(id)
+      })
+    )
   }
 
   const sorted = Object.fromEntries(Object.entries(out).sort(([a], [b]) => a.localeCompare(b)))

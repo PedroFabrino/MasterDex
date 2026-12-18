@@ -7,6 +7,7 @@ import { tcgdexSetsService, type TcgDexSetBrief } from './tcgdexSetsService.js'
 import { tcgdexApiClient, type TcgDexBriefCard } from './tcgdexApiClient.js'
 import { expansionsRepository, getBaselineImageUrl } from '../repositories/expansionsRepository.js'
 import { ptcgFallbackImage } from './cardImageFallback.js'
+import { scrydexImageService } from './scrydexImageService.js'
 
 export type { TcgDexSetBrief }
 
@@ -172,18 +173,20 @@ export class TcgDexService {
         // catalog scan, then the PokemonTCG scan, before giving up.
         const ptcgScan = card.image || card.imageUrl ? null : ptcgFallbackImage(card.id)
         const explicitImage = card.image || card.imageUrl || getBaselineImageUrl(card.id) || ptcgScan?.imageUrl
+        // Only TCGdex asset bases need a quality suffix; other hosts give final URLs.
+        const isTcgdexBase = (url: string) => url.startsWith('https://assets.tcgdex.net') && !/\.(webp|png|jpg)$/i.test(url)
         const imageUrl = explicitImage
-          ? explicitImage.endsWith('.webp') || explicitImage.endsWith('.png')
-            ? explicitImage
-            : `${explicitImage}/high.webp`
+          ? isTcgdexBase(explicitImage)
+            ? `${explicitImage}/high.webp`
+            : explicitImage
           : `${defaultAssetUrl}/high.webp`
 
         const thumbnailUrl = ptcgScan && explicitImage === ptcgScan.imageUrl
           ? ptcgScan.thumbnailUrl
           : explicitImage
-            ? explicitImage.endsWith('.webp') || explicitImage.endsWith('.png')
-              ? explicitImage.replace(/\/high\.(webp|png)$/i, '/low.$1')
-              : `${explicitImage}/low.webp`
+            ? isTcgdexBase(explicitImage)
+              ? `${explicitImage}/low.webp`
+              : explicitImage.replace(/\/high\.(webp|png)$/i, '/low.$1').replace(/(images\.scrydex\.com\/pokemon\/[^/]+)\/large$/, '$1/small')
             : `${defaultAssetUrl}/low.webp`
 
         if (!imageUrl) continue
@@ -271,6 +274,12 @@ export class TcgDexService {
     // Lazily enrich paginated cards missing official scans via ptcgAssetService
     const enrichedResults = await Promise.all(
       trimmedResults.map(async (card) => {
+        if ((card as any)._missingScan) {
+          const scrydexScan = await scrydexImageService.resolveCard(card.set?.id || '', card.localId, card.language || 'en')
+          if (scrydexScan) {
+            return { ...card, ...scrydexScan }
+          }
+        }
         if ((card as any)._missingScan && card.language !== 'ja') {
           const setId = card.set?.id || (card.id.split('-')[0] || '').toLowerCase()
           const isPromoOrGallery =
