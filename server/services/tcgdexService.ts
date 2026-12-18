@@ -5,7 +5,8 @@ import { investmentService } from './investmentService.js'
 import { ptcgAssetService } from './ptcgAssetService.js'
 import { tcgdexSetsService, type TcgDexSetBrief } from './tcgdexSetsService.js'
 import { tcgdexApiClient, type TcgDexBriefCard } from './tcgdexApiClient.js'
-import { expansionsRepository } from '../repositories/expansionsRepository.js'
+import { expansionsRepository, getBaselineImageUrl } from '../repositories/expansionsRepository.js'
+import { ptcgFallbackImage } from './cardImageFallback.js'
 
 export type { TcgDexSetBrief }
 
@@ -167,18 +168,23 @@ export class TcgDexService {
         const setMeta = setsMap.get(setId)
 
         const defaultAssetUrl = `https://assets.tcgdex.net/${card.language || 'en'}/${setId}/${localId}`
-        const explicitImage = card.image || card.imageUrl
+        // TCGdex often has no scan for localized or promo cards: use the English
+        // catalog scan, then the PokemonTCG scan, before giving up.
+        const ptcgScan = card.image || card.imageUrl ? null : ptcgFallbackImage(card.id)
+        const explicitImage = card.image || card.imageUrl || getBaselineImageUrl(card.id) || ptcgScan?.imageUrl
         const imageUrl = explicitImage
           ? explicitImage.endsWith('.webp') || explicitImage.endsWith('.png')
             ? explicitImage
             : `${explicitImage}/high.webp`
           : `${defaultAssetUrl}/high.webp`
 
-        const thumbnailUrl = explicitImage
-          ? explicitImage.endsWith('.webp') || explicitImage.endsWith('.png')
-            ? explicitImage.replace(/\/high\.(webp|png)$/i, '/low.$1')
-            : `${explicitImage}/low.webp`
-          : `${defaultAssetUrl}/low.webp`
+        const thumbnailUrl = ptcgScan && explicitImage === ptcgScan.imageUrl
+          ? ptcgScan.thumbnailUrl
+          : explicitImage
+            ? explicitImage.endsWith('.webp') || explicitImage.endsWith('.png')
+              ? explicitImage.replace(/\/high\.(webp|png)$/i, '/low.$1')
+              : `${explicitImage}/low.webp`
+            : `${defaultAssetUrl}/low.webp`
 
         if (!imageUrl) continue
 
