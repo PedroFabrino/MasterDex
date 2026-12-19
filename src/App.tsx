@@ -6,7 +6,8 @@ import { BinderSearchBar } from "@/components/BinderSearchBar"
 import { BinderSpine } from "@/components/BinderSpine"
 import { type CollectorProfile } from "@/components/auth/AuthModal"
 import { type CapturedBinderPage } from "@/components/scanner/BinderScannerModal"
-import { AppHeader } from "@/components/AppHeader"
+import { AppHeader, type AppMode } from "@/components/AppHeader"
+import { PriceRankingView } from "@/components/prices/PriceRankingView"
 import { BinderLegend } from "@/components/BinderLegend"
 import { TcgInvestorDashboard } from "@/components/investor/TcgInvestorDashboard"
 import { AppModals } from "@/components/AppModals"
@@ -18,9 +19,12 @@ import { useGlobalShortcuts } from "@/hooks/useGlobalShortcuts"
 import { apiClient } from "@/lib/apiClient"
 
 export function App() {
-  const [appMode, setAppMode] = useState<"binder" | "investor">(() =>
-    typeof window !== "undefined" && window.location.hash === "#investor" ? "investor" : "binder"
-  )
+  const [appMode, setAppMode] = useState<AppMode>(() => {
+    if (typeof window === "undefined") return "binder"
+    if (window.location.hash === "#investor") return "investor"
+    if (window.location.hash === "#prices") return "prices"
+    return "binder"
+  })
   const [currentUser, setCurrentUser] = useState<CollectorProfile | null>(() => {
     try {
       const saved = localStorage.getItem("masterdex_user")
@@ -68,7 +72,7 @@ export function App() {
   }, [])
 
   useEffect(() => {
-    if (typeof window !== "undefined") window.location.hash = appMode === "investor" ? "investor" : "binder"
+    if (typeof window !== "undefined") window.location.hash = appMode
   }, [appMode])
 
   useEffect(() => {
@@ -171,6 +175,8 @@ export function App() {
 
           {appMode === "investor" ? (
             <TcgInvestorDashboard userId={currentUser?.id} />
+          ) : appMode === "prices" ? (
+            <PriceRankingView collected={collected} onSlotClick={handleSlotClick} />
           ) : (
             <main className="max-w-5xl mx-auto px-4 py-6">
               <div className="mb-4">

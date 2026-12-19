@@ -9,6 +9,7 @@ import { exchangeRateService } from '../services/exchangeRateService.js'
 import { tcgdexPricingService } from '../services/tcgdexPricingService.js'
 import { ligapokemonService } from '../services/ligapokemonService.js'
 import { canonicalPriceService } from '../services/canonicalPriceService.js'
+import { tcgplayerPriceService } from '../services/tcgplayerPriceService.js'
 
 
 export const tcgRoutes = new Hono()
@@ -64,6 +65,24 @@ tcgRoutes.get('/cards/:id/prices', async (c) => {
     })
   } catch (error: any) {
     return c.json({ error: error?.message || 'Failed to fetch card prices' }, 500)
+  }
+})
+
+const tcgplayerPricesSchema = z.object({
+  cardIds: z.array(z.string().min(1)).max(2000),
+})
+
+// POST /api/tcg/cards/tcgplayer-prices
+tcgRoutes.post('/cards/tcgplayer-prices', async (c) => {
+  try {
+    const parsed = tcgplayerPricesSchema.safeParse(await c.req.json())
+    if (!parsed.success) {
+      return c.json({ error: 'Invalid payload', details: parsed.error.issues }, 400)
+    }
+    const prices = await tcgplayerPriceService.getMarketPricesUsd(parsed.data.cardIds)
+    return c.json({ prices })
+  } catch (error: any) {
+    return c.json({ error: error?.message || 'Failed to fetch TCGplayer prices' }, 500)
   }
 })
 
