@@ -21,6 +21,7 @@ export interface TranslationDictionary {
     investorSubtitle: string
     pokeBinder: string
     tcgInvestor: string
+    priceRankingSubtitle: string
     backup: string
     backupTooltip: string
     toggleBinderNav: string
@@ -356,5 +357,17 @@ export interface TranslationDictionary {
     exportSuccess: string
     exportError: string
   }
+  priceRanking: {
+    title: string
+    subtitle: string
+    loadingPrices: string
+    summary: string
+    sortHighToLow: string
+    sortLowToHigh: string
+    loadError: string
+    emptyTitle: string
+    emptyDescription: string
+    noPrice: string
+    cardCaption: string
+  }
 }
-

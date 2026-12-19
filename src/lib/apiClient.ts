@@ -242,6 +242,17 @@ export const apiClient = {
     return res.json()
   },
 
+  async getTcgplayerPrices(cardIds: string[]): Promise<Record<string, number | null>> {
+    const res = await fetch("/api/tcg/cards/tcgplayer-prices", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cardIds }),
+    })
+    if (!res.ok) throw new Error(`Failed to load TCGplayer prices (${res.status})`)
+    const data = await res.json()
+    return data.prices ?? {}
+  },
+
   async scrapeLigapokemon(slug: string, options?: { code?: string; force?: boolean }): Promise<any> {
     const res = await fetch(`/api/tcg/expansions/${encodeURIComponent(slug)}/scrape-ligapokemon`, {
       method: "POST",

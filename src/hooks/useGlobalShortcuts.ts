@@ -1,7 +1,7 @@
 import { useEffect, type RefObject } from "react"
 
 export function useGlobalShortcuts(
-  appMode: "binder" | "investor",
+  appMode: "binder" | "prices" | "investor",
   binderSearchInputRef: RefObject<HTMLInputElement | null>
 ) {
   useEffect(() => {

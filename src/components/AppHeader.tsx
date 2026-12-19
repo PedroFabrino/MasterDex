@@ -9,9 +9,11 @@ import type { PortfolioSummary } from "../../shared/types.js"
 import { useTranslation } from "@/i18n"
 import { cn } from "@/lib/utils"
 
+export type AppMode = "binder" | "prices" | "investor"
+
 interface AppHeaderProps {
-  appMode: "binder" | "investor"
-  onSetAppMode: (mode: "binder" | "investor") => void
+  appMode: AppMode
+  onSetAppMode: (mode: AppMode) => void
   currentRegionName: string
   totalCollected: number
   totalCards: number
@@ -77,6 +79,8 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             <p className="text-[11px] text-zinc-500 leading-none mt-0.5">
               {appMode === "binder"
                 ? t("header.binderSubtitle", { region: currentRegionName })
+                : appMode === "prices"
+                ? t("header.priceRankingSubtitle")
                 : t("header.investorSubtitle")}
             </p>
           </div>
@@ -175,16 +179,24 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             </span>
           </div>
 
-          {/* Dedicated TCG Card Counter */}
-          <div
-            className="hidden md:flex items-center gap-1.5 bg-violet-950/40 rounded-lg px-2.5 py-1.5 border border-violet-800/60"
+          {/* Dedicated TCG Card Counter: opens the price-sorted view of binder cards */}
+          <button
+            type="button"
+            onClick={() => onSetAppMode(appMode === "prices" ? "binder" : "prices")}
+            aria-pressed={appMode === "prices"}
+            className={cn(
+              "flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 border cursor-pointer transition-colors",
+              appMode === "prices"
+                ? "bg-violet-800/60 border-violet-500/80"
+                : "bg-violet-950/40 border-violet-800/60 hover:bg-violet-900/60"
+            )}
             title={t("header.tcgCardsTooltip", { count: totalCards })}
           >
             <Sparkles className="size-3.5 text-amber-400 shrink-0" />
-            <span className="text-xs text-violet-200 font-medium">
+            <span className="text-xs text-violet-200 font-medium whitespace-nowrap">
               {t("header.tcgCardsCount", { count: totalCards })}
             </span>
-          </div>
+          </button>
 
           {/* Portfolio Valuation Pill */}
           {onOpenPortfolioModal && (
