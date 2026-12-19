@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { scrydexUrls } from './scrydexImageService.js'
+import { scrydexUrls, scrydexImageService } from './scrydexImageService.js'
 
 /**
  * Card scans for TCGdex cards that TCGdex has no image for, taken from the
@@ -54,4 +54,21 @@ export function repairStoredCardImage(cardId: string | null | undefined, url: st
   if (url && !GUESSED_TCGDEX_URL.test(url)) return url
   const fallback = cardId ? ptcgFallbackImage(cardId) : null
   return fallback?.imageUrl ?? url ?? null
+}
+
+/**
+ * Like repairStoredCardImage, then asks Scrydex for a guessed URL that the
+ * fallback catalog can't fix (e.g. a Japanese card saved before Scrydex support).
+ */
+export async function repairStoredCardImageAsync(
+  cardId: string | null | undefined,
+  url: string | null | undefined,
+  language: string | null | undefined
+): Promise<string | null> {
+  const repaired = repairStoredCardImage(cardId, url)
+  if (!cardId || (repaired && !GUESSED_TCGDEX_URL.test(repaired))) return repaired
+  const cut = cardId.lastIndexOf('-')
+  if (cut <= 0) return repaired
+  const scan = await scrydexImageService.resolveCard(cardId.slice(0, cut), cardId.slice(cut + 1), language || 'en')
+  return scan?.imageUrl ?? repaired
 }
