@@ -30,9 +30,13 @@ function stripLeadingZeros(localId: string): string {
 /** Scrydex ids to try for a card: English "{set}-{number}", Japanese "{set}_ja-{number}". */
 export function scrydexCandidates(setId: string, localId: string, language: string): string[] {
   const set = setId.toLowerCase()
-  const prefix = language === 'ja' ? `${set}_ja` : set
   const numbers = [...new Set([stripLeadingZeros(localId), localId])]
-  return numbers.map((n) => `${prefix}-${n}`)
+  if (language !== 'ja') return numbers.map((n) => `${set}-${n}`)
+  // Scrydex renames some Japanese sets: Sword & Shield "S*" -> "swsh*" (S8b -> swsh8b),
+  // e-Card "E*" -> "ecard*" (E1 -> ecard1).
+  const renamed = /^s(\d|p$)/.test(set) ? `swsh${set.slice(1)}` : /^e\d$/.test(set) ? `ecard${set.slice(1)}` : null
+  const sets = renamed ? [renamed, set] : [set]
+  return sets.flatMap((s) => numbers.map((n) => `${s}_ja-${n}`))
 }
 
 export class ScrydexImageService {

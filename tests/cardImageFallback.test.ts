@@ -61,6 +61,9 @@ describe('Scrydex scans', () => {
     const { scrydexCandidates } = await import('../server/services/scrydexImageService.js')
     expect(scrydexCandidates('mep', '023', 'en')).toEqual(['mep-23', 'mep-023'])
     expect(scrydexCandidates('SM10', '007', 'ja')).toEqual(['sm10_ja-7', 'sm10_ja-007'])
+    expect(scrydexCandidates('S8b', '120', 'ja')).toEqual(['swsh8b_ja-120', 's8b_ja-120'])
+    expect(scrydexCandidates('SV2a', '006', 'ja')).toEqual(['sv2a_ja-6', 'sv2a_ja-006'])
+    expect(scrydexCandidates('E1', '071', 'ja')).toEqual(['ecard1_ja-71', 'ecard1_ja-071', 'e1_ja-71', 'e1_ja-071'])
   })
 
   it('serves catalog promos that only Scrydex has', () => {
@@ -69,5 +72,14 @@ describe('Scrydex scans', () => {
       thumbnailUrl: 'https://images.scrydex.com/pokemon/mep-23/small',
     })
     expect(ptcgFallbackImage('svp-196')?.imageUrl).toContain('/svp-196/large')
+  })
+})
+
+describe('repairStoredCardImageAsync', () => {
+  it('uses the fallback catalog without a network call when it can', async () => {
+    const { repairStoredCardImageAsync } = await import('../server/services/cardImageFallback.js')
+    expect(await repairStoredCardImageAsync('smp-SM125', 'https://assets.tcgdex.net/en/smp/SM125/high.webp', 'en')).toContain('images.pokemontcg.io/smp/SM125')
+    const ok = 'https://assets.tcgdex.net/en/base/base1/4/high.webp'
+    expect(await repairStoredCardImageAsync('base1-4', ok, 'en')).toBe(ok)
   })
 })

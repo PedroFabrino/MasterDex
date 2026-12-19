@@ -7,7 +7,7 @@ import {
   type UserPokemonRecord,
 } from '../db/schema.js'
 import { collectorPreferencesRepository } from './collectorPreferencesRepository.js'
-import { repairStoredCardImage } from '../services/cardImageFallback.js'
+import { repairStoredCardImageAsync } from '../services/cardImageFallback.js'
 
 export class CollectorRepository {
   async pingDatabase(timeoutMs = 3000): Promise<boolean> {
@@ -90,7 +90,9 @@ export class CollectorRepository {
       .select()
       .from(userPokemon)
       .where(eq(userPokemon.userId, userId))
-    return rows.map((r) => ({ ...r, cardImageUrl: repairStoredCardImage(r.cardId, r.cardImageUrl) }))
+    return Promise.all(
+      rows.map(async (r) => ({ ...r, cardImageUrl: await repairStoredCardImageAsync(r.cardId, r.cardImageUrl, r.cardLanguage) }))
+    )
   }
 
   async getAssignedCollectedCards(userId: string) {
@@ -111,7 +113,9 @@ export class CollectorRepository {
           isNotNull(userPokemon.cardId)
         )
       )
-    return rows.map((r) => ({ ...r, cardImageUrl: repairStoredCardImage(r.cardId, r.cardImageUrl) }))
+    return Promise.all(
+      rows.map(async (r) => ({ ...r, cardImageUrl: await repairStoredCardImageAsync(r.cardId, r.cardImageUrl, r.cardLanguage) }))
+    )
   }
 
   async setUserPokemon(
