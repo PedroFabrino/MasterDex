@@ -10,7 +10,11 @@ export function handleCardImageError(
   pokemonId?: number,
   spriteUrl?: string
 ): void {
-  const img = e.currentTarget
+  applyCardImageFallback(e.currentTarget, pokemonId, spriteUrl)
+}
+
+/** Same tiers as handleCardImageError, for callers that hold the element itself. */
+export function applyCardImageFallback(img: HTMLImageElement, pokemonId?: number, spriteUrl?: string): void {
   const currentSrc = img.src
 
   const officialArtwork = pokemonId

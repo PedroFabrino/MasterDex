@@ -162,6 +162,25 @@ export function useCollection({ currentUser }: UseCollectionOptions) {
     [syncSlotToBackend]
   )
 
+  // A saved card's image link broke and the server found a working one: keep it locally and in the cloud.
+  const repairSlotImage = useCallback(
+    (pokemonId: number, imageUrl: string) => {
+      const slot = collected[pokemonId]
+      if (!slot?.tcgCard || slot.tcgCard.imageUrl === imageUrl) return
+      const card = { ...slot.tcgCard, imageUrl, thumbnailUrl: imageUrl }
+      setCollected((prev) => (prev[pokemonId]?.tcgCard?.id === card.id ? { ...prev, [pokemonId]: { ...prev[pokemonId], tcgCard: card } } : prev))
+      syncSlotToBackend(pokemonId, {
+        collected: true,
+        cardId: card.id,
+        cardName: card.name,
+        cardImageUrl: imageUrl,
+        cardLanguage: slot.cardLanguage ?? card.language ?? null,
+        cardCondition: slot.cardCondition ?? null,
+      })
+    },
+    [collected, syncSlotToBackend]
+  )
+
   const handleUnmark = useCallback(
     (pokemonId: number) => {
       setCollected((prev) => {
@@ -189,6 +208,7 @@ export function useCollection({ currentUser }: UseCollectionOptions) {
     markSlotCollected,
     handleSelectCard,
     handleUnmark,
+    repairSlotImage,
     mergeAndSyncUser,
   }
 }

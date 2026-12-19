@@ -4,16 +4,19 @@ import { Badge } from "@/components/ui/badge"
 import { CheckCircle, Plus } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useTranslation } from "@/i18n"
-import { handleCardImageError } from "@/lib/cardImageFallback"
+import { applyCardImageFallback } from "@/lib/cardImageFallback"
+import { resolveFreshCardImage } from "@/lib/cardImageRepair"
 
 export interface CardSlotProps {
   pokemon: Pokemon
   slot: CollectedSlot | undefined
   onClick: () => void
   isHighlighted?: boolean
+  /** Called with a working image link when the saved one failed and the server found a replacement. */
+  onImageRepaired?: (imageUrl: string) => void
 }
 
-export function CardSlot({ pokemon, slot, onClick, isHighlighted }: CardSlotProps) {
+export function CardSlot({ pokemon, slot, onClick, isHighlighted, onImageRepaired }: CardSlotProps) {
   const { t } = useTranslation()
   const isCollected = !!slot
 
@@ -50,7 +53,7 @@ export function CardSlot({ pokemon, slot, onClick, isHighlighted }: CardSlotProp
       )}
     >
       {hasTcgCard ? (
-        <TcgCardFace card={slot!.tcgCard!} pokemon={pokemon} />
+        <TcgCardFace card={slot!.tcgCard!} pokemon={pokemon} onImageRepaired={onImageRepaired} />
       ) : (
         <SpriteFace pokemon={pokemon} isCollected={isCollected} />
       )}
@@ -167,14 +170,37 @@ function SpriteFace({ pokemon, isCollected }: { pokemon: Pokemon; isCollected: b
   )
 }
 
-function TcgCardFace({ card, pokemon }: { card: TcgCard; pokemon: Pokemon }) {
+function TcgCardFace({
+  card,
+  pokemon,
+  onImageRepaired,
+}: {
+  card: TcgCard
+  pokemon: Pokemon
+  onImageRepaired?: (imageUrl: string) => void
+}) {
+  const handleError = async (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
+    const img = e.currentTarget
+    // First failure of the saved scan: ask the server for a working one before falling back to artwork.
+    if (!img.dataset.repairTried && card.id) {
+      img.dataset.repairTried = "true"
+      const fresh = await resolveFreshCardImage(card.id, card.language || "en")
+      if (fresh && fresh !== card.imageUrl) {
+        img.src = fresh
+        onImageRepaired?.(fresh)
+        return
+      }
+    }
+    applyCardImageFallback(img, pokemon.id, pokemon.spriteUrl)
+  }
+
   return (
     <div className="absolute inset-0">
       <img
         src={card.imageUrl}
         alt={`${card.name} ${card.number}`}
         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-400"
-        onError={(e) => handleCardImageError(e, pokemon.id, pokemon.spriteUrl)}
+        onError={handleError}
         draggable={false}
       />
       {card.isHolo && (

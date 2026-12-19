@@ -35,6 +35,7 @@ export function App() {
     setCollected,
     markSlotCollected,
     handleSelectCard,
+    repairSlotImage,
     handleUnmark,
     mergeAndSyncUser,
     totalCollected,
@@ -191,6 +192,7 @@ export function App() {
                   collected={collected}
                   highlightedPokemonId={highlightedPokemonId}
                   onSlotClick={handleSlotClick}
+                  onSlotImageRepaired={repairSlotImage}
                   onJumpToPage={jumpToPage}
                 />
               </div>

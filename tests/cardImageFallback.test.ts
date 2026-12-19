@@ -83,3 +83,20 @@ describe('repairStoredCardImageAsync', () => {
     expect(await repairStoredCardImageAsync('base1-4', ok, 'en')).toBe(ok)
   })
 })
+
+describe('GET /api/tcg/cards/:id/image', () => {
+  it('returns a working scan for a card TCGdex has no image for', async () => {
+    const { app } = await import('../server/app.js')
+    const res = await app.request('/api/tcg/cards/swsh4.5sv-SV001/image?lang=en')
+    expect(res.status).toBe(200)
+    const body = (await res.json()) as any
+    expect(body.imageUrl).toBe('https://images.pokemontcg.io/swsh45sv/SV001_hires.png')
+  })
+
+  it('returns the catalog scan for an English card', async () => {
+    const { app } = await import('../server/app.js')
+    const res = await app.request('/api/tcg/cards/swsh7-111/image')
+    const body = (await res.json()) as any
+    expect(body.imageUrl).toBe('https://assets.tcgdex.net/en/swsh/swsh7/111/high.webp')
+  })
+})
