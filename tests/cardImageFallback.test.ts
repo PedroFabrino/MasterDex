@@ -100,3 +100,17 @@ describe('GET /api/tcg/cards/:id/image', () => {
     expect(body.imageUrl).toBe('https://assets.tcgdex.net/en/swsh/swsh7/111/high.webp')
   })
 })
+
+describe('Chinese cards', () => {
+  it('look up the Japanese Scrydex scan, since Scrydex has no Chinese ones', async () => {
+    const { ScrydexImageService } = await import('../server/services/scrydexImageService.js')
+    const service = new ScrydexImageService()
+    const tried: string[][] = []
+    service.resolve = async (candidates: string[]) => {
+      tried.push(candidates)
+      return null
+    }
+    await service.resolveCard('S12a', '108', 'zh-tw')
+    expect(tried[0][0]).toBe('swsh12a_ja-108')
+  })
+})
