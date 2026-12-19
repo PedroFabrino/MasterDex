@@ -27,6 +27,7 @@ interface BinderPageViewProps {
   pagePokemon: Pokemon[]
   collected: Record<number, CollectedSlot>
   onSlotClick: (pokemon: Pokemon) => void
+  onSlotImageRepaired?: (pokemonId: number, imageUrl: string) => void
   onJumpToPage: (page: number) => void
   highlightedPokemonId?: number | null
 }
@@ -38,6 +39,7 @@ export const BinderPageView: React.FC<BinderPageViewProps> = ({
   pagePokemon,
   collected,
   onSlotClick,
+  onSlotImageRepaired,
   onJumpToPage,
   highlightedPokemonId,
 }) => {
@@ -109,6 +111,7 @@ export const BinderPageView: React.FC<BinderPageViewProps> = ({
               slot={collected[pokemon.id]}
               isHighlighted={highlightedPokemonId === pokemon.id}
               onClick={() => onSlotClick(pokemon)}
+              onImageRepaired={onSlotImageRepaired ? (url) => onSlotImageRepaired(pokemon.id, url) : undefined}
             />
           ))}
           {Array.from({ length: 16 - pagePokemon.length }).map((_, i) => (

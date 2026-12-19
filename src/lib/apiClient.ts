@@ -291,6 +291,13 @@ export const apiClient = {
     }
   },
 
+  async resolveCardImage(cardId: string, lang = "en"): Promise<string | null> {
+    const res = await fetch(`/api/tcg/cards/${encodeURIComponent(cardId)}/image?lang=${encodeURIComponent(lang)}`)
+    if (!res.ok) return null
+    const data = (await res.json()) as { imageUrl?: string | null }
+    return data.imageUrl || null
+  },
+
   async getProfile(userId: string): Promise<{ profile: CollectorProfile; sessionToken?: string }> {
     const res = await fetch(`/api/auth/profile?userId=${encodeURIComponent(userId)}`)
     if (!res.ok) throw new Error(`Failed to fetch profile (${res.status})`)

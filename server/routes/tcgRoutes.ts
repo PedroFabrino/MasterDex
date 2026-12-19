@@ -9,6 +9,8 @@ import { exchangeRateService } from '../services/exchangeRateService.js'
 import { tcgdexPricingService } from '../services/tcgdexPricingService.js'
 import { ligapokemonService } from '../services/ligapokemonService.js'
 import { canonicalPriceService } from '../services/canonicalPriceService.js'
+import { getBaselineImageUrl } from '../repositories/expansionsRepository.js'
+import { repairStoredCardImageAsync } from '../services/cardImageFallback.js'
 import { tcgplayerPriceService } from '../services/tcgplayerPriceService.js'
 
 
@@ -50,6 +52,16 @@ tcgRoutes.get('/cards/search', async (c) => {
 })
 
 // GET /api/tcg/cards/:id/prices
+// GET /api/tcg/cards/:id/image?lang=ja
+// A working scan for a card whose saved image link is broken.
+tcgRoutes.get('/cards/:id/image', async (c) => {
+  const cardId = c.req.param('id')
+  const lang = c.req.query('lang') || 'en'
+  const imageUrl = (lang === 'en' ? getBaselineImageUrl(cardId) : null) ?? (await repairStoredCardImageAsync(cardId, null, lang))
+  if (!imageUrl) return c.json({ cardId, imageUrl: null }, 404)
+  return c.json({ cardId, imageUrl })
+})
+
 tcgRoutes.get('/cards/:id/prices', async (c) => {
   const cardId = c.req.param('id')
   try {

@@ -90,7 +90,10 @@ export class ScrydexImageService {
   }
 
   resolveCard(setId: string, localId: string, language: string): Promise<ScanUrls | null> {
-    return this.resolve(scrydexCandidates(setId, localId, language))
+    // Scrydex has no Chinese scans. Chinese Sword & Shield / SV prints share the Japanese
+    // set codes and numbers (S8b-120, S12a-108), so the Japanese scan shows the same artwork.
+    const scanLanguage = language.startsWith('zh') ? 'ja' : language
+    return this.resolve(scrydexCandidates(setId, localId, scanLanguage))
   }
 }
 
